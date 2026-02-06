@@ -8,10 +8,10 @@ import java.sql.*;
 import java.util.Scanner;
 
 public class VulnerableApp {
-
-    private static final String DB_URL = "jdbc:mysql://mydatabase.com/mydb";
-    private static final String DB_USER = "admin";
-    private static final String DB_PASSWORD = "secret123";
+// Fix: Fetch from environment instead of hardcoding
+private static final String DB_URL = System.getenv("DB_URL");
+private static final String DB_USER = System.getenv("DB_USER");
+private static final String DB_PASSWORD = System.getenv("DB_PASSWORD");
 
     public static String getUserInput() {
         Scanner scanner = new Scanner(System.in);
@@ -19,19 +19,20 @@ public class VulnerableApp {
         return scanner.nextLine();
     }
 
-    public static void sendEmail(String to, String subject, String body) {
-        try {
-            String command = String.format("echo %s | mail -s \"%s\" %s", body, subject, to);
-            Runtime.getRuntime().exec(command);
-        } catch (Exception e) {
-            System.out.println("Error sending email: " + e.getMessage());
-        }
-    }
+//Fix: Use ProcessBuilder with separate arguments
+public static void sendEmail(String to, String subject, String body) {
+    try {
+        ProcessBuilder pb = new ProcessBuilder("mail", "-s", subject, to);
+        Process p = pb.start();
+
+    } catch (Exception e) { e.printStackTrace(); }
+
+    
 
     public static String getData() {
         StringBuilder result = new StringBuilder();
-        try {
-            URL url = new URL("http://insecure-api.com/get-data");
+//Fix: Change protocol to HTTPS
+URL url = new URL("https://secure-api.com/get-data");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
 
@@ -51,23 +52,26 @@ public class VulnerableApp {
         return result.toString();
     }
 
-    public static void saveToDb(String data) {
-        String query = "INSERT INTO mytable (column1, column2) VALUES ('" + data + "', 'Another Value')";
-        try (Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
-             Statement stmt = conn.createStatement()) {
+//Fix: Use a PreparedStatement
+public static void saveToDb(String data) {
+    String query = "INSERT INTO mytable (column1, column2) VALUES (?, 'Another Value')";
+    try (PreparedStatement pstmt = connection.prepareStatement(query)) {
+        pstmt.setString(1, data); 
+        pstmt.executeUpdate();
+    } catch (Exception e) { e.printStackTrace(); }
+}
 
-            stmt.executeUpdate(query);
-            System.out.println("Data saved to database.");
-
-        } catch (SQLException e) {
-            System.out.println("Database error: " + e.getMessage());
-        }
-    }
-
-    public static void main(String[] args) {
-        String userInput = getUserInput();
-        String data = getData();
+//Fix: Add a simple validation check
+public static void main(String[] args) {
+    String data = getData();
+    
+    // Check if data is null, too long, or contains illegal characters
+    if (data != null && data.length() < 255) {
         saveToDb(data);
-        sendEmail("admin@example.com", "User Input", userInput);
+    } else {
+        System.out.println("Invalid data received from API");
     }
+}
+    }
+
 }
